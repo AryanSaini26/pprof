@@ -22,7 +22,7 @@ jobs:
           git restore --source=ca7c90aa472b60b06ab8fda5701b7e75a3a963bd -- profile/merge.go
           if go test -run '^TestMergeDistinguishesStringAndNumericLabels$' ./profile > /tmp/before.log 2>&1; then echo "Already passes on upstream"; exit 1; fi
           tail -55 /tmp/before.log
-          grep -F -- '--- FAIL: TestMergeDistinguishesStringAndNumericLabels' /tmp/before.log
+          grep -F -- 'Merge() produced 1 samples, want 2' /tmp/before.log
           git restore --source=HEAD -- profile/merge.go
       - name: Test the change
         run: |

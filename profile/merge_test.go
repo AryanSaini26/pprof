@@ -237,6 +237,7 @@ func TestMergeDistinguishesStringAndNumericLabels(t *testing.T) {
 	// Both labels encode the same value count followed by 1, 65, 0:
 	// a one-byte string and an empty string, or two numbers and no units.
 	p := &Profile{
+		PeriodType: &ValueType{Type: "cpu", Unit: "nanoseconds"},
 		SampleType: []*ValueType{{Type: "samples", Unit: "count"}},
 		Sample: []*Sample{
 			{Value: []int64{1}, Label: map[string][]string{"id": {"A", ""}}},
