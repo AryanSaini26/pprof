@@ -1,0 +1,42 @@
+name: Additional profile verification
+on:
+  push:
+    branches: [check-mixed-label-merges]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - name: Merge many mixed label pairs
+        run: |
+          cat > profile/mixed_labels_test.go <<'GO'
+          package profile
+          import "testing"
+          func TestAdditionalMixedPairs(t *testing.T) {
+              p := &Profile{PeriodType: &ValueType{}, SampleType: []*ValueType{{Type:"samples",Unit:"count"}}}
+              for i:=1; i<=126; i++ {
+                  for _, key:=range []string{"id","name","size","count"} {
+                      txt:=string(rune(i))
+                      p.Sample=append(p.Sample, &Sample{Value:[]int64{1},Label:map[string][]string{key:{txt,""}}}, &Sample{Value:[]int64{2},NumLabel:map[string][]int64{key:{1,int64(i)}}})
+                  }
+              }
+              merged,err:=Merge([]*Profile{p,p,p})
+              if err!=nil || len(merged.Sample)!=len(p.Sample) { t.Fatalf("merge failed: %v, want %d distinct samples",err,len(p.Sample)) }
+              for _,s:=range merged.Sample {
+                  if (len(s.Label)>0 && s.Value[0]!=3)||(len(s.NumLabel)>0 && s.Value[0]!=6){ t.Fatal("wrong merged weight") }
+              }
+          }
+          GO
+          go test -race -count=10 -run '^Test(AdditionalMixedPairs|MergeDistinguishesStringAndNumericLabels)$' ./profile
+          go test -run '^$' -bench '^BenchmarkMerge$' -benchtime=2x -benchmem ./profile
+      - name: Browser suite
+        run: cd browsertests && go test
