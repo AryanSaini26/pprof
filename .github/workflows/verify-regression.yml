@@ -17,6 +17,11 @@ jobs:
         with:
           go-version: '1.26.x'
           cache: false
+      - name: Provide llvm-symbolizer for the binutils suite
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y llvm
+          llvm-symbolizer --version
       - name: Reproduce on upstream
         run: |
           git restore --source=ca7c90aa472b60b06ab8fda5701b7e75a3a963bd -- profile/merge.go
