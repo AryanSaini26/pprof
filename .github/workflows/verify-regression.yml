@@ -38,5 +38,6 @@ jobs:
           GO
           go test -race -count=10 -run '^Test(AdditionalMixedPairs|MergeDistinguishesStringAndNumericLabels)$' ./profile
           go test -run '^$' -bench '^BenchmarkMerge$' -benchtime=2x -benchmem ./profile
+      - run: sudo apt-get update -qq && sudo apt-get install -y graphviz
       - name: Browser suite
         run: cd browsertests && go test
