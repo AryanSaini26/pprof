@@ -1,0 +1,36 @@
+name: Regression tests
+on:
+  push:
+    branches: [test-distinguish-merged-label-types]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 8
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache: false
+      - name: Reproduce on upstream
+        run: |
+          git restore --source=ca7c90aa472b60b06ab8fda5701b7e75a3a963bd -- profile/merge.go
+          if go test -run '^TestMergeDistinguishesStringAndNumericLabels$' ./profile > /tmp/before.log 2>&1; then echo "Already passes on upstream"; exit 1; fi
+          tail -55 /tmp/before.log
+          grep -F -- '--- FAIL: TestMergeDistinguishesStringAndNumericLabels' /tmp/before.log
+          git restore --source=HEAD -- profile/merge.go
+      - name: Test the change
+        run: |
+          go test -run '^TestMergeDistinguishesStringAndNumericLabels$' ./profile
+      - name: Verify project
+        run: |
+          git diff --check ca7c90aa472b60b06ab8fda5701b7e75a3a963bd HEAD -- profile/merge.go profile/merge_test.go
+          test -z "$(gofmt -l profile/merge{,_test}.go)"
+          go test -race ./profile
+          go test ./...
+          go vet ./...
